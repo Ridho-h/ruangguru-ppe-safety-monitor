@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { KpiStrip } from "@/components/KpiStrip";
 import { LiveViewport } from "@/components/LiveViewport";
 import { PolicyControls } from "@/components/PolicyControls";
-import { TopBar } from "@/components/TopBar";
-import { ViolationLogPanel } from "@/components/ViolationLogPanel";
+import { TopBar, type ActivePageTab } from "@/components/TopBar";
+import { ViolationLogView } from "@/components/ViolationLogView";
 import {
   DEFAULT_VIOLATION_COOLDOWN_MS,
   evaluateFrameCompliance,
@@ -94,13 +94,13 @@ function captureSnapshot(
 ): string | null {
   try {
     const snap = document.createElement("canvas");
-    snap.width = 160;
-    snap.height = 90;
+    snap.width = 320;
+    snap.height = 180;
     const ctx = snap.getContext("2d");
     if (!ctx) return null;
     ctx.drawImage(video, 0, 0, snap.width, snap.height);
     ctx.drawImage(overlayCanvas, 0, 0, snap.width, snap.height);
-    return snap.toDataURL("image/jpeg", 0.7);
+    return snap.toDataURL("image/jpeg", 0.78);
   } catch {
     return null;
   }
@@ -117,6 +117,7 @@ export default function HomePage() {
   const fpsEmaRef = useRef<number>(0);
   const lastFrameTimeRef = useRef<number>(0);
 
+  const [activeTab, setActiveTab] = useState<ActivePageTab>("monitor");
   const [sourceMode, setSourceMode] = useState<StreamSourceMode>("cctv");
   const [facingMode, setFacingMode] = useState<"environment" | "user">("user");
   const [isPaused, setIsPaused] = useState(false);
@@ -390,7 +391,7 @@ export default function HomePage() {
     };
   }, []);
 
-  const handleExportCsv = () => {
+  const handleExportCsv = (entries: ViolationLogEntry[] = logs) => {
     const headers = [
       "Waktu_WIB",
       "Sumber_Kamera",
@@ -398,7 +399,7 @@ export default function HomePage() {
       "Confidence_Pct",
       "Pekerja_Terdeteksi",
     ];
-    const rows = logs.map((l) => [
+    const rows = entries.map((l) => [
       l.timestampWib,
       l.sourceLabel,
       l.violationLabel,
@@ -420,9 +421,11 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-900">
       <TopBar
+        activeTab={activeTab}
+        onChangeTab={setActiveTab}
+        totalLoggedIncidents={logs.length}
         sourceMode={sourceMode}
         isPaused={isPaused}
-        canExport={logs.length > 0}
         onChangeSource={(mode) => {
           setSourceMode(mode);
           setIsPaused(false);
@@ -431,58 +434,73 @@ export default function HomePage() {
           setFacingMode((prev) => (prev === "user" ? "environment" : "user"))
         }
         onTogglePause={() => setIsPaused((p) => !p)}
-        onExportCsv={handleExportCsv}
       />
 
-      <KpiStrip
-        compliance={compliance}
-        totalLoggedIncidents={logs.length}
-      />
+      {/* Keep monitor view mounted offscreen while on Logs tab so live ONNX inference & video decoding continue smoothly */}
+      <div
+        aria-hidden={activeTab !== "monitor"}
+        className={
+          activeTab === "monitor"
+            ? ""
+            : "pointer-events-none fixed -left-[9999px] top-0 w-[1280px] opacity-0"
+        }
+      >
+        <KpiStrip
+          compliance={compliance}
+          totalLoggedIncidents={logs.length}
+          onOpenLogs={() => setActiveTab("logs")}
+        />
 
-      <main className="mx-auto grid max-w-[1440px] grid-cols-1 gap-5 px-4 py-5 sm:px-6 lg:grid-cols-12">
-        <div className="lg:col-span-8">
-          <LiveViewport
-            videoRef={videoRef}
-            canvasRef={canvasRef}
-            sourceMode={sourceMode}
-            isPaused={isPaused}
-            modelLoading={modelLoading}
-            modelError={modelError}
-            cameraError={cameraError}
-            telemetry={telemetry}
-            compliance={compliance}
-            onVideoError={() => {
-              if (sourceModeRef.current === "cctv") {
-                setCameraError(
-                  "Stream Live CCTV gagal dimuat. Coba muat ulang halaman atau beralih ke Live Webcam.",
-                );
-              }
-            }}
-            onFallbackToCctv={() => {
-              setSourceMode("cctv");
-              setIsPaused(false);
-              setCameraError(null);
-            }}
-          />
-        </div>
+        <main className="mx-auto grid max-w-[1440px] grid-cols-1 gap-4 px-4 py-4 sm:px-6 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <LiveViewport
+              videoRef={videoRef}
+              canvasRef={canvasRef}
+              sourceMode={sourceMode}
+              isPaused={isPaused}
+              modelLoading={modelLoading}
+              modelError={modelError}
+              cameraError={cameraError}
+              telemetry={telemetry}
+              compliance={compliance}
+              onVideoError={() => {
+                if (sourceModeRef.current === "cctv") {
+                  setCameraError(
+                    "Stream Live CCTV gagal dimuat. Coba muat ulang halaman atau beralih ke Live Webcam.",
+                  );
+                }
+              }}
+              onFallbackToCctv={() => {
+                setSourceMode("cctv");
+                setIsPaused(false);
+                setCameraError(null);
+              }}
+            />
+          </div>
 
-        <div className="space-y-4 lg:col-span-4">
-          <PolicyControls
-            policy={policy}
-            confThreshold={confThreshold}
-            onChangePolicy={setPolicy}
-            onChangeConfidence={setConfThreshold}
-          />
+          <div className="lg:col-span-4">
+            <PolicyControls
+              policy={policy}
+              confThreshold={confThreshold}
+              onChangePolicy={setPolicy}
+              onChangeConfidence={setConfThreshold}
+            />
+          </div>
+        </main>
+      </div>
 
-          <ViolationLogPanel
-            logs={logs}
-            onClearLogs={() => {
-              setLogs([]);
-              lastLoggedRef.current.clear();
-            }}
-          />
-        </div>
-      </main>
+      {activeTab === "logs" && (
+        <ViolationLogView
+          logs={logs}
+          isPaused={isPaused}
+          onClearLogs={() => {
+            setLogs([]);
+            lastLoggedRef.current.clear();
+          }}
+          onExportCsv={handleExportCsv}
+          onBackToMonitor={() => setActiveTab("monitor")}
+        />
+      )}
     </div>
   );
 }

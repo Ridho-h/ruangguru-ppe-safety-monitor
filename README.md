@@ -10,8 +10,9 @@ Proyek showcase **AI Engineer Bootcamp Ruangguru** untuk modul **Visual Models (
 2. **2 Sumber Live Stream (Tanpa Upload Foto/Video Statis):**
    - **Live CCTV Feed:** Video CCTV area gudang & konstruksi yang diputar *loop* sambil dianalisis *frame-by-frame* oleh model YOLOv8n ONNX secara nyata.
    - **Live Webcam / Kamera HP:** Menggunakan `getUserMedia` dengan tombol ganti kamera depan/belakang.
-3. **HSE Control Room UI:**
-   - Overlay bounding box Hijau (`Patuh`) & Merah (`Pelanggaran`), HUD real-time **FPS** & **Latency (ms)**, 4 KPI kepatuhan K3, toggle aturan wajib (`Helm`, `Rompi`, `Masker`), slider *Confidence*, serta **Log Pelanggaran Bertimestamp WIB** (cooldown anti-spam 3 detik + thumbnail snapshot + **Export CSV**).
+3. **HSE Control Room UI (2 Halaman):**
+   - **Pemantauan Live:** Tampilan fokus 1 layar penuh berisi overlay bounding box Hijau (`Patuh`) & Merah (`Pelanggaran`), HUD real-time **FPS** & **Latency (ms)**, 4 KPI kepatuhan K3 (dengan pintasan langsung ke log), toggle aturan wajib (`Helm`, `Rompi`, `Masker`), dan slider *Confidence*.
+   - **Log Pelanggaran (Halaman Tersendiri):** Tabel full-width **Log Pelanggaran Bertimestamp WIB** (cooldown anti-spam 3 detik) yang tetap merekam otomatis di *background* saat berpindah halaman, lengkap dengan filter jenis pelanggaran & sumber kamera, preview snapshot yang dapat diperbesar, tombol **Export CSV**, dan **Bersihkan**.
 4. **Materi Silabus Python (`python-yolo/`):**
    - `realtime_ppe_webcam.py`: skrip realtime **OpenCV + ONNX/YOLO** untuk webcam lokal (`--source 0`) atau RTSP CCTV.
    - `prepare_assets.py` & `tests/test_ppe_pipeline.py`: verifikasi otomatis kontrak tensor ONNX & deteksi nyata.

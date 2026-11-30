@@ -1,15 +1,18 @@
 "use client";
 
+import { ArrowRight } from "lucide-react";
 import type { FrameCompliance } from "@/lib/types";
 
 interface KpiStripProps {
   compliance: FrameCompliance;
   totalLoggedIncidents: number;
+  onOpenLogs: () => void;
 }
 
 export function KpiStrip({
   compliance,
   totalLoggedIncidents,
+  onOpenLogs,
 }: KpiStripProps) {
   const score = compliance.complianceScore;
   const scoreColor =
@@ -36,7 +39,7 @@ export function KpiStrip({
       className="border-b border-slate-200 bg-white"
     >
       <div className="mx-auto grid max-w-[1440px] grid-cols-2 divide-y divide-slate-200 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
-        <div className="px-4 py-3.5 sm:px-6">
+        <div className="px-4 py-3 sm:px-6">
           <div className="text-xs font-medium text-slate-600">
             Skor Kepatuhan K3 (Frame Aktif)
           </div>
@@ -57,7 +60,7 @@ export function KpiStrip({
           </div>
         </div>
 
-        <div className="px-4 py-3.5 sm:px-6">
+        <div className="px-4 py-3 sm:px-6">
           <div className="text-xs font-medium text-slate-600">
             Pekerja Terdeteksi
           </div>
@@ -69,7 +72,7 @@ export function KpiStrip({
           </div>
         </div>
 
-        <div className="px-4 py-3.5 sm:px-6">
+        <div className="px-4 py-3 sm:px-6">
           <div className="text-xs font-medium text-slate-600">
             Pelanggaran Aktif Saat Ini
           </div>
@@ -94,9 +97,17 @@ export function KpiStrip({
           </div>
         </div>
 
-        <div className="px-4 py-3.5 sm:px-6">
-          <div className="text-xs font-medium text-slate-600">
-            Total Insiden Tercatat
+        <button
+          type="button"
+          onClick={onOpenLogs}
+          className="group px-4 py-3 text-left transition-colors hover:bg-slate-50 sm:px-6"
+        >
+          <div className="flex items-center justify-between text-xs font-medium text-slate-600">
+            <span>Total Insiden Tercatat</span>
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-teal-700 transition-transform group-hover:translate-x-0.5">
+              Buka Log
+              <ArrowRight className="h-3 w-3" />
+            </span>
           </div>
           <div className="mt-1 tabular-nums text-2xl font-semibold text-slate-900">
             {totalLoggedIncidents}
@@ -104,7 +115,7 @@ export function KpiStrip({
           <div className="mt-0.5 text-xs text-slate-500">
             Cooldown anti-spam 3 detik per pelanggaran
           </div>
-        </div>
+        </button>
       </div>
     </section>
   );
